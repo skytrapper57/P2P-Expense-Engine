@@ -5,3 +5,10 @@ __pycache__/
 .env
 .pytest_cache/
 .coverage
+
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+*.db
+.env
