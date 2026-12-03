@@ -12,7 +12,7 @@ from intelligence import classify, insights, evaluation, parse_receipt
 
 ROOT=Path(__file__).parent
 DB=os.environ.get('EXPENSE_DB',str(ROOT/'expense.db'))
-app=FastAPI(title='SplitSense AI',version='2.0')
+app=FastAPI(title='SplitSense AI',version='3.0')
 def db():
     c=sqlite3.connect(DB); c.row_factory=sqlite3.Row
     c.execute('CREATE TABLE IF NOT EXISTS expenses(id INTEGER PRIMARY KEY, group_name TEXT, description TEXT, paid_by TEXT, amount INTEGER, participants TEXT, date TEXT, category TEXT, original_amount TEXT, currency TEXT, rate TEXT)'); return c
@@ -49,6 +49,8 @@ def insert(c,e):
     return c.execute('INSERT INTO expenses(group_name,description,paid_by,amount,participants,date,category,original_amount,currency,rate) VALUES(?,?,?,?,?,?,?,?,?,?)',(e.group_name,e.description,e.paid_by.strip(),amount,json.dumps(e.participants),str(e.date),p['category'],str(e.amount),e.currency,str(e.rate))).lastrowid
 @app.get('/')
 def home(): return FileResponse(ROOT/'static/index.html')
+@app.get('/legacy')
+def legacy(): return FileResponse(ROOT/'static/legacy.html')
 @app.post('/expenses')
 def add(e:Expense):
     with db() as c: return {'id':insert(c,e),'prediction':classify(e.description)}
@@ -100,3 +102,6 @@ def demo():
         for i in range(21):
             insert(c,Expense(group_name='Demo',description=['coffee cafe','metro fare','pizza burger','electricity bill','cinema movie','pharmacy medicine','shirt jeans'][i%7],paid_by=['Asha','Dev','Riya'][i%3],participants=['Asha','Dev','Riya'],amount=Decimal(100+i*17 if i!=19 else 7500),date=Date.today()-timedelta(days=20-i)))
     return {'group':'Demo'}
+
+from reconciliation import router
+app.include_router(router)
